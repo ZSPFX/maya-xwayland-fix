@@ -2,6 +2,10 @@
 
 Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This makes Maya run correctly on Wayland through the XWayland compatibility layer.
 
+> This fix is not distro-specific, it should work for RHEL/Rocky/Fedora/Arch.
+
+> Guide for installing Autodesk Maya on CachyOS or Arch Linux distribution: https://zspfx.com/blog/installing-maya-on-cachyos
+
 ## What this fixes
 
 - Viewport 2.0 not rendering properly (black viewport on Maya ≥ 2025)
@@ -66,6 +70,8 @@ The shim filters `glXChooseFBConfig()` to return double-buffered configs for win
 ---
 
 Tested with Maya 2025.3.3 and 2024.2.4 on KDE Plasma Wayland + XWayland, NVIDIA 620.85.02.
+
+My own guide for installing Autodesk Maya on CachyOS or Arch Linux distro: https://zspfx.com/blog/installing-maya-on-cachyos
 
 ## License
 

@@ -55,7 +55,25 @@ LD_PRELOAD=$HOME/.local/share/maya-xwayland-fix/libmaya-xwayland-fix.so${LD_PREL
 
 You can't set `LD_PRELOAD` in Maya.env because Maya reads it after GLX has already been initialized.
 
-## So what was the root cause for some UI not rendering?
+## FAQ
+
+### Why not just use Mesa as a driver?
+
+Mesa workaround (`__GLX_VENDOR_LIBRARY_NAME=mesa`) do work as a fallback but there's too much overheads and points of failures:
+```text
+Maya -> GLX -> Mesa GLX -> Zink (Gallium) -> Vulkan -> NVIDIA
+```
+Though Mesa 26.3 has become much more stable than when I first tried it and it no longer has issue with black Arnold RenderView. I still saw issues with input lag, resized window artifacts, more VRAM usage, allocation-error spam, and degraded Viewport performance in some cases.
+
+This fix focuses on the root cause itself while the driver stay on native with Nvidia:
+
+```text
+Maya -> GLX -> NVIDIA OpenGL driver
+```
+
+That way Maya can stay stable and fast.
+
+### So what was the root cause for some UI not rendering?
 
 Because of the recent Qt 6 migration in Maya 2025 and newer versions, Maya creates its viewport window through Qt 6, which picks a GLX visual with no stencil buffer and no MSAA. It then creates its own internal
 viewport context with a raw GLX request asking for stencil = 8 and 4x MSAA. Those two do not match.
@@ -64,7 +82,7 @@ Under XWayland + NVIDIA, `glXMakeCurrent()` rejects the mismatched context and r
 
 This shim (C library code) makes Maya's raw `glXChooseVisual()` request match Qt's window by removing the stencil/MSAA requirements only for Qt 6, not applied to Qt 5, such as Maya 2024.
 
-## What about the freezing?
+### What about the freezing?
 
 Graph Editor and Arnold RenderView are floating Qt GL windows. Qt asks `glXChooseFBConfig()` for an ARGB surface without requesting double buffering, so it gets a single-buffered config first. Maya keeps calling
 `glXSwapBuffers()` on that drawable, but under XWayland + NVIDIA the new frames stop being presented so the window freezes on the last frame...

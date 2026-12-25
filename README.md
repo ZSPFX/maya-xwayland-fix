@@ -71,7 +71,7 @@ This fix focuses on the root cause itself while the driver stay on native with N
 Maya -> GLX -> NVIDIA OpenGL driver
 ```
 
-That way Maya can stay stable and fast.
+It only applies to the GLX/OpenGL initialization process itself so there's no per-frame overhead or hacky background intervals. This way Maya can stay stable and fast.
 
 ### So what was the root cause for some UI not rendering?
 

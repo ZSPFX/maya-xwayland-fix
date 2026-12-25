@@ -1,0 +1,5 @@
+# Local investigation notes and logs (not part of the public project)
+notes/
+
+# Local build outputs
+*.so

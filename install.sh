@@ -17,6 +17,7 @@ VERIFIED_VERSION=2025
 ASSUME_YES=0
 FORCE_DESKTOP=""
 FORCE_PATH=""
+LOW_LATENCY=""
 REQUESTED_VERSIONS=()
 
 if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
@@ -225,6 +226,12 @@ if [[ ${#SELECTED[@]} -eq 0 ]]; then
     die "No Maya version selected; nothing installed. For an untested version, pass --maya-version VER or answer yes."
 fi
 
+if ask "Enable low-latency viewport mode (disables GLX vblank sync)?" y; then
+    LOW_LATENCY=1
+else
+    LOW_LATENCY=0
+fi
+
 step "2/5" "Building the GLX preload library"
 
 compiler_hint() {
@@ -275,6 +282,11 @@ write_wrapper() {
 if [ "${XDG_SESSION_TYPE:-}" = "wayland" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${MAYA_XWAYLAND_FIX_FORCE:-}" ]; then
     if [ -f "$LIB" ]; then
         export LD_PRELOAD="$LIB${LD_PRELOAD:+:$LD_PRELOAD}"
+EOF
+        if (( LOW_LATENCY )); then
+            printf '%s\n' '        export __GL_SYNC_TO_VBLANK="${__GL_SYNC_TO_VBLANK:-0}"'
+        fi
+        cat <<'EOF'
     else
         printf 'maya-xwayland-fix: warning: %s is missing; launching Maya without the GLX fix\n' "$LIB" >&2
     fi
@@ -524,6 +536,11 @@ msg "  Preload library: $LIB_PATH"
 for v in "${SELECTED[@]}"; do
     msg "  Wrapper:         $BIN_DIR/maya$v -> ${MAYA_BIN[$v]}"
 done
+if (( LOW_LATENCY )); then
+    msg "  Low-latency mode: enabled (disables GLX vblank sync)"
+else
+    msg "  Low-latency mode: disabled"
+fi
 printf '\nRun Maya with: %s\n' "$BIN_DIR/maya${SELECTED[0]}"
 if [[ $PATH_OK -eq 0 ]]; then
     printf 'Note: %s is not in your PATH. Add it with:\n' "$BIN_DIR"

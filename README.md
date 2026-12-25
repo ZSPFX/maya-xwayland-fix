@@ -12,6 +12,7 @@ Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This
 
 - Viewport 2.0 not rendering properly (black viewport on Maya ≥ 2025)
 - Graph Editor and Arnold RenderView freezing after a few interactions (Maya ≥ 2024)
+- Viewport latency & input lag (reduced input latency 40~60ms -> 10-20ms) (Maya ≥ 2024)
 
 ## Install
 
@@ -35,6 +36,8 @@ git clone https://github.com/ZSPFX/maya-xwayland-fix.git
   `~/.local/share/maya-xwayland-fix/`.
 - Creates `~/.local/bin/maya<version>` launchers that load the library only in
   Wayland sessions.
+- Asks whether to enable low-latency viewport mode (sets
+  `__GL_SYNC_TO_VBLANK=0` to remove GLX vblank sync; default yes).
 - Optionally points application-menu entries at those launchers and backs up any
   user files it replaces.
 - Optionally adds `~/.local/bin` to your shell startup file if needed.
@@ -60,9 +63,11 @@ You can't set `LD_PRELOAD` in Maya.env because Maya reads it after GLX has alrea
 ### Why not just use Mesa as a driver?
 
 Mesa workaround (`__GLX_VENDOR_LIBRARY_NAME=mesa`) do work as a fallback but there's too much overheads and points of failures:
+
 ```text
 Maya -> GLX -> Mesa GLX -> Zink (Gallium) -> Vulkan -> NVIDIA
 ```
+
 Though Mesa 26.3 has become much more stable than when I first tried it and it no longer has issue with black Arnold RenderView. I still saw issues with input lag, resized window artifacts, more VRAM usage, allocation-error spam, and degraded Viewport performance in some cases.
 
 This fix focuses on the root cause itself while the driver stay on native with Nvidia:

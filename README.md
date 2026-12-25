@@ -47,6 +47,24 @@ LD_PRELOAD=$HOME/.local/share/maya-xwayland-fix/libmaya-xwayland-fix.so${LD_PREL
 
 You can't set `LD_PRELOAD` in Maya.env because Maya reads it after GLX has already been initialized.
 
+## So what was the root cause for some UI not rendering?
+
+Because of the recent Qt 6 migration in Maya 2025 and newer versions, Maya creates its viewport window through Qt 6, which picks a GLX visual with no stencil buffer and no MSAA. It then creates its own internal
+viewport context with a raw GLX request asking for stencil = 8 and 4x MSAA. Those two do not match.
+
+Under XWayland + NVIDIA, `glXMakeCurrent()` rejects the mismatched context and returns failure, which Maya silently ignores and renders into the wrong context instead.
+
+This shim (C library code) makes Maya's raw `glXChooseVisual()` request match Qt's window by removing the stencil/MSAA requirements only for Qt 6, not applied to Qt 5, such as Maya 2024.
+
+## What about the freezing?
+
+Graph Editor and Arnold RenderView are floating Qt GL windows. Qt asks `glXChooseFBConfig()` for an ARGB surface without requesting double buffering, so it gets a single-buffered config first. Maya keeps calling
+`glXSwapBuffers()` on that drawable, but under XWayland + NVIDIA the new frames stop being presented so the window freezes on the last frame...
+
+The shim filters `glXChooseFBConfig()` to return double-buffered configs for window surfaces unless single buffering is explicitly requested, so swaps present normally.
+
+---
+
 Tested with Maya 2025.3.3 and 2024.2.4 on KDE Plasma Wayland + XWayland, NVIDIA 620.85.02.
 
 ## License

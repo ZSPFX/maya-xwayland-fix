@@ -14,6 +14,8 @@ Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This
 - Graph Editor and Arnold RenderView freezing after a few interactions (Maya ≥ 2024)
 - Viewport latency & input lag (reduced input latency 40~60ms -> 10-20ms) (Maya ≥ 2024)
 
+[▶ Watch latency comparison video (Mesa -> ours -> ours with low latency)](https://cdn.zspfx.com/maya-fix-latency-test.webm)
+
 ## Install
 
 Make sure you already got Maya installed and license activated on X11 first, then log into Wayland and run the installation script.

@@ -15,7 +15,9 @@ Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This
 
 ## Install
 
-Requires a C compiler and GL/X11 headers. Then run:
+Make sure you already got Maya installed and license activated on X11 first, then log into Wayland and run the installation script.
+
+Requires a C compiler and GL/X11 headers.
 
 ```sh
 git clone https://github.com/ZSPFX/maya-xwayland-fix.git

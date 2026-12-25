@@ -12,7 +12,10 @@ Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This
 Requires a C compiler and GL/X11 headers. Then run:
 
 ```sh
-./install.sh # interactive user-level installer
+git clone https://github.com/ZSPFX/maya-xwayland-fix.git
+
+# interactive user-level installer
+./install.sh
 ```
 
 ![Maya XWayland Fix installer](docs/installer.png)

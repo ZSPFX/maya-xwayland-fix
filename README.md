@@ -71,8 +71,6 @@ The shim filters `glXChooseFBConfig()` to return double-buffered configs for win
 
 Tested with Maya 2025.3.3 and 2024.2.4 on KDE Plasma Wayland + XWayland, NVIDIA 620.85.02.
 
-My own guide for installing Autodesk Maya on CachyOS or Arch Linux distro: https://zspfx.com/blog/installing-maya-on-cachyos
-
 ## License
 
 [MIT](LICENSE)

@@ -6,6 +6,8 @@ Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This
 
 > Guide for installing Autodesk Maya on CachyOS or Arch Linux distribution: https://zspfx.com/blog/installing-maya-on-cachyos
 
+![Maya 2025, 2026, and 2027 running on Wayland](docs/maya-wayland.png)
+
 ## What this fixes
 
 - Viewport 2.0 not rendering properly (black viewport on Maya ≥ 2025)

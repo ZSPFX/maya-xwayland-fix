@@ -1,6 +1,6 @@
 # Maya® XWayland GLX Fix
 
-Wayland/XWayland + NVIDIA® GLX workaround for Autodesk® Maya® 2024-2027. This makes Maya run correctly on Wayland through the XWayland compatibility layer.
+XWayland + NVIDIA® GLX initialization fix for Autodesk® Maya® 2024-2027. This makes Maya run correctly on Wayland while using native Nvidia driver.
 
 > This fix is not distro-specific, it should work for RHEL/Rocky/Fedora/Arch.
 
@@ -52,8 +52,7 @@ To remove the fix:
 
 ## Pipeline Maya launchers
 
-Direct calls to `/usr/autodesk/maya20xx/bin/maya` will bypass the preload library. Set this in your pipeline's Maya launch environment:
-
+Direct calls to `/usr/autodesk/maya20xx/bin/maya` will bypass the preload library. You'll need to set launch environment variable:
 ```sh
 LD_PRELOAD=$HOME/.local/share/maya-xwayland-fix/libmaya-xwayland-fix.so${LD_PRELOAD:+:$LD_PRELOAD}
 ```

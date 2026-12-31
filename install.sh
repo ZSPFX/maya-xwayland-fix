@@ -12,7 +12,7 @@ LIB_NAME=libmaya-xwayland-fix.so
 LIB_PATH=$DATA_DIR/$LIB_NAME
 MANIFEST=$DATA_DIR/install.manifest
 BACKUP_DIR=$DATA_DIR/backups
-VERIFIED_VERSION=2025
+VERIFIED_VERSIONS=(2024 2025 2026 2027)
 
 ASSUME_YES=0
 FORCE_DESKTOP=""
@@ -40,8 +40,8 @@ Install the Maya XWayland GLX fix.
       --no-path         do not modify shell startup files
   -h, --help            show this help
 
-Maya $VERIFIED_VERSION is verified and Maya 2024 compatibility is automatic;
-other versions are offered as untested unless selected with --maya-version.
+Maya 2024-2027 are verified; other detected versions are offered
+interactively or with --maya-version.
 
 Installed files:
   library:   $DATA_DIR
@@ -204,13 +204,10 @@ for v in "${versions[@]}"; do
     if [[ ${#REQUESTED[@]} -gt 0 ]]; then
         [[ -n ${REQUESTED[$v]:-} ]] || continue
     else
-        if [[ $v == "$VERIFIED_VERSION" ]]; then
-            label="Maya $v (verified)"; default=y
-        elif [[ $v == 2024 ]]; then
-            label="Maya $v (supported)"; default=y
-        else
-            label="Maya $v (untested with this fix)"; default=n
-        fi
+        case " ${VERIFIED_VERSIONS[*]} " in
+            *" $v "*) label="Maya $v (verified)"; default=y ;;
+            *) label="Maya $v"; default=y ;;
+        esac
         ask "Install XWayland wrapper for $label?" "$default" || continue
     fi
     SELECTED+=("$v")
@@ -223,7 +220,7 @@ for v in "${versions[@]}"; do
 done
 
 if [[ ${#SELECTED[@]} -eq 0 ]]; then
-    die "No Maya version selected; nothing installed. For an untested version, pass --maya-version VER or answer yes."
+    die "No Maya version selected; nothing installed. Pass --maya-version VER or answer yes."
 fi
 
 if ask "Enable low-latency viewport mode (disables GLX vblank sync)?" y; then
@@ -541,7 +538,7 @@ if (( LOW_LATENCY )); then
 else
     msg "  Low-latency mode: disabled"
 fi
-printf '\nRun Maya with: %s\n' "$BIN_DIR/maya${SELECTED[0]}"
+printf '\nRun Maya with: %s or just launch from desktop normally.\n' "$BIN_DIR/maya${SELECTED[0]}"
 if [[ $PATH_OK -eq 0 ]]; then
     printf 'Note: %s is not in your PATH. Add it with:\n' "$BIN_DIR"
     printf '  export PATH=%s:"$PATH"\n' "$(shq "$BIN_DIR")"

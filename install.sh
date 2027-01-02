@@ -99,14 +99,67 @@ dq() {
     printf '"%s"' "$s"
 }
 
-rewrite_exec() {
-    local value=$1 real=$2 wrapper=$3 quoted
-    quoted=$(dq "$wrapper")
-    if [[ -n $real && $value == *"$real"* ]]; then
-        printf '%s' "${value/"$real"/$quoted}"
-    else
-        printf '%s' "$value"
+replace_exec_path() {
+    local value=$1 path=$2 quoted=$3
+    local prefix="" rest=$value before after
+    [[ -n $path ]] || { printf '%s' "$value"; return 1; }
+
+    if [[ $value == *"\"$path\""* ]]; then
+        before=${value%%"\"$path\""*}
+        after=${value#*"\"$path\""}
+        printf '%s%s%s' "$before" "$quoted" "$after"
+        return 0
     fi
+    if [[ $value == *"'$path'"* ]]; then
+        before=${value%%"'$path'"*}
+        after=${value#*"'$path'"}
+        printf '%s%s%s' "$before" "$quoted" "$after"
+        return 0
+    fi
+
+    while [[ $rest == *"$path"* ]]; do
+        before=${rest%%"$path"*}
+        after=${rest#*"$path"}
+        if [[ ( -z $before || $before == *[[:space:]\;] ) && ( -z $after || $after == [[:space:]\;]* ) ]]; then
+            printf '%s%s%s%s' "$prefix" "$before" "$quoted" "$after"
+            return 0
+        fi
+        prefix+="${before}${path}"
+        rest=$after
+    done
+    printf '%s' "$value"
+    return 1
+}
+
+rewrite_exec() {
+    local value=$1 base=$2 ver=$3 real=$4 wrapper=$5 quoted cand out
+    quoted=$(dq "$wrapper")
+    for cand in "$base/bin/maya$ver" "$base/bin/maya.bin" "$base/bin/maya" "$real"; do
+        [[ -n $cand ]] || continue
+        if out=$(replace_exec_path "$value" "$cand" "$quoted"); then
+            printf '%s' "$out"
+            return 0
+        fi
+    done
+    printf '%s' "$value"
+    return 1
+}
+
+desktop_matches_maya() {
+    local file=$1 ver=$2
+    local base=${MAYA_BASE[$ver]} real=${MAYA_BIN[$ver]} wrapper=$BIN_DIR/maya$ver
+    local line raw_val cand
+    while IFS= read -r line || [[ -n $line ]]; do
+        [[ $line =~ ^Exec(\[[^]]+\])?[[:space:]]*=(.*)$ ]] || continue
+        raw_val=${BASH_REMATCH[2]}
+        for cand in "$base/bin/maya$ver" "$base/bin/maya.bin" "$base/bin/maya" "$real" "$wrapper"; do
+            [[ -n $cand ]] || continue
+            if replace_exec_path "$raw_val" "$cand" "" >/dev/null; then
+                return 0
+            fi
+        done
+    done < "$file"
+    return 1
 }
 
 while (( $# )); do
@@ -340,11 +393,9 @@ for dir in "${desktop_dirs[@]}"; do
             continue
         fi
         seen_desktop[$base_name]=1
-        exec_val=$(grep -m1 '^Exec=' "$file" 2>/dev/null || true)
-        exec_val=${exec_val#Exec=}
-        [[ -n $exec_val ]] || continue
+        grep -qi 'maya' "$file" 2>/dev/null || continue
         for v in "${SELECTED[@]}"; do
-            if [[ $exec_val == *"${MAYA_BIN[$v]}"* || $exec_val == *"$BIN_DIR/maya$v"* ]]; then
+            if desktop_matches_maya "$file" "$v"; then
                 DESK_BASE+=("$base_name")
                 DESK_SRC+=("$file")
                 DESK_VER+=("$v")
@@ -356,12 +407,13 @@ done
 
 install_desktop_override() {
     local base=$1 src=$2 ver=$3
+    local maya_base=${MAYA_BASE[$ver]}
     local real=${MAYA_BIN[$ver]}
     local wrapper=$BIN_DIR/maya$ver
     local target=$APPS_DIR/$base
     local backup=$BACKUP_DIR/$base.maya-xwayland-fix-backup
     local tmp=$TMP_DIR/desktop-$base
-    local found=0 line value
+    local found=0 line key value
 
     mkdir -p -- "$APPS_DIR"
     if [[ -f $target ]] && ! grep -q '^# Installed by maya-xwayland-fix' "$target" 2>/dev/null; then
@@ -375,9 +427,10 @@ install_desktop_override() {
     while IFS= read -r line || [[ -n $line ]]; do
         if [[ $line == '# Installed by maya-xwayland-fix' ]]; then
             continue
-        elif [[ $found -eq 0 && $line == Exec=* ]]; then
-            value=$(rewrite_exec "${line#Exec=}" "$real" "$wrapper")
-            printf 'Exec=%s\n' "$value" >> "$tmp"
+        elif [[ $line =~ ^(Exec(\[[^]]+\])?[[:space:]]*=)(.*)$ ]]; then
+            key=${BASH_REMATCH[1]}
+            value=$(rewrite_exec "${BASH_REMATCH[3]}" "$maya_base" "$ver" "$real" "$wrapper" || true)
+            printf '%s%s\n' "$key" "$value" >> "$tmp"
             found=1
         else
             printf '%s\n' "$line" >> "$tmp"
@@ -439,6 +492,7 @@ install_desktop_new() {
     msg "  Created desktop launcher: $name"
 }
 
+desktop_changed=0
 if [[ ${#DESK_BASE[@]} -gt 0 ]]; then
     msg "Found desktop launcher(s) for the selected Maya version(s):"
     for i in "${!DESK_BASE[@]}"; do
@@ -452,7 +506,9 @@ if [[ ${#DESK_BASE[@]} -gt 0 ]]; then
     fi
     if [[ $do_desktop -eq 1 ]]; then
         for i in "${!DESK_BASE[@]}"; do
-            install_desktop_override "${DESK_BASE[$i]}" "${DESK_SRC[$i]}" "${DESK_VER[$i]}" || true
+            if install_desktop_override "${DESK_BASE[$i]}" "${DESK_SRC[$i]}" "${DESK_VER[$i]}"; then
+                desktop_changed=1
+            fi
         done
     else
         msg "  Desktop launchers left unchanged."
@@ -463,13 +519,21 @@ else
     elif [[ $FORCE_DESKTOP == yes ]] || ask "No matching desktop launcher found. Create an application menu entry for Maya?" y; then
         for v in "${SELECTED[@]}"; do
             install_desktop_new "$v"
+            desktop_changed=1
         done
     else
         msg "  No desktop launcher created."
     fi
 fi
-if [[ ${#DESK_BASE[@]} -gt 0 ]] && command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
+if (( desktop_changed )); then
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
+    fi
+    if command -v kbuildsycoca6 >/dev/null 2>&1; then
+        kbuildsycoca6 >/dev/null 2>&1 || true
+    elif command -v kbuildsycoca5 >/dev/null 2>&1; then
+        kbuildsycoca5 >/dev/null 2>&1 || true
+    fi
 fi
 
 step "5/5" "Shell PATH"
